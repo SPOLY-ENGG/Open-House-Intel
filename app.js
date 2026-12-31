@@ -2,7 +2,7 @@
   'use strict';
   var D = window.INTEL, TRIAL = !D.writeUrl;
   var app = document.getElementById('app'), banner = document.getElementById('banner');
-  var K = { me: 'intel.me.v1', poly: 'intel.poly.v1', entries: 'intel.entries.v1', draft: 'intel.draft.v1.' };
+  var K = { me: 'intel.me.v1', poly: 'intel.poly.v1', entries: 'intel.entries.v1', draft: 'intel.draft.v2.' };
 
   // Storage falls back to memory when the browser blocks localStorage.
   var mem = {};
@@ -32,7 +32,7 @@
     if (!me || !e) { lastError = ''; note(); return; }
     sending = true; note();
     var again = false;
-    api({ action: 'submit', code: me.code, entry: e }).then(function (r) {
+    api({ action: 'submit', entry: e }).then(function (r) {
       if (!r.ok) { lastError = r.error || 'Not saved.'; return; }
       lastError = ''; again = true;
       var all = get(K.entries, []);
@@ -60,19 +60,58 @@
   function home() {
     var me = get(K.me);
     if (!me) return setup();
-    var poly = get(K.poly, ''), mineAll = get(K.entries, []);
+    var poly = get(K.poly, ''), dk = K.draft + 'all', a = get(dk, {});
     app.innerHTML = '<p class="who">' + esc(me.name) + ' · ' + esc(me.role) + ' <button class="link" id="chg">Change</button></p>' +
-      '<h1>Which poly are you at?</h1><div class="polys section">' + D.polys.map(function (p) {
+      '<h1>Which poly are you at?</h1><div class="polys section" id="polys">' + D.polys.map(function (p) {
         return '<button class="poly" data-p="' + p.id + '" aria-pressed="' + (p.id === poly) + '"><b>' + p.id + '</b><span>' + p.name + '</span></button>';
-      }).join('') + '</div>' +
-      (poly ? '<h2 class="section">What are you looking at?</h2><div class="cats">' + D.cats.map(function (c) {
-        var n = mineAll.filter(function (e) { return e.cat === c.id && e.poly === poly; }).length;
-        return '<a class="cat t' + c.tint + '" href="#new-' + c.id + '"><i aria-hidden="true">' + c.icon + '</i>' + c.label + (n ? '<em>' + n + ' done</em>' : '') + '</a>';
-      }).join('') + '</div>' : '');
+      }).join('') + '</div><p class="err" id="noPoly" role="alert" hidden>Pick a poly first.</p>' +
+      '<div class="jump">' + D.cats.map(function (c) { return '<button class="t' + c.tint + '" data-j="' + c.id + '"><i aria-hidden="true">' + c.icon + '</i>' + c.short + '</button>'; }).join('') + '</div>' +
+      '<form id="f" novalidate>' + D.cats.map(function (c) {
+        return '<section id="s-' + c.id + '"><div class="formhead t' + c.tint + '"><h2>' + c.icon + ' ' + c.label + '</h2></div>' + fields(c, a[c.id] || {}) + '</section>';
+      }).join('') + '<datalist id="courses"></datalist><div class="savebar"><button class="btn wide">Save</button></div></form>';
+    var f = document.getElementById('f');
+    courses(poly);
     app.querySelectorAll('.poly').forEach(function (b) {
-      b.onclick = function () { set(K.poly, b.dataset.p); home(); app.querySelector('[data-p="' + b.dataset.p + '"]').focus(); };
+      b.onclick = function () {
+        poly = b.dataset.p; set(K.poly, poly); courses(poly);
+        document.getElementById('noPoly').hidden = true;
+        app.querySelectorAll('.poly').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      };
     });
+    app.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { document.getElementById('s-' + b.dataset.j).scrollIntoView(); }; });
     document.getElementById('chg').onclick = setup;
+    f.oninput = function (ev) {
+      if (ev.target.setCustomValidity) ev.target.setCustomValidity('');
+      var d = {}; D.cats.forEach(function (c) { d[c.id] = read(f, c); }); set(dk, d);
+    };
+    // Each category with an answer becomes its own entry; untouched ones are skipped.
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      if (!poly) { document.getElementById('noPoly').hidden = false; document.getElementById('polys').scrollIntoView({ block: 'center' }); return; }
+      var done = [];
+      D.cats.forEach(function (c) { var x = read(f, c); if (c.fields.some(function (q) { return x[q.k].length; })) done.push([c, x]); });
+      if (!done.length) { need(f, D.cats[0], 'Answer at least one category.'); return; }
+      var miss = done.find(function (d) { return !d[1].subject; });
+      if (miss) { need(f, miss[0], 'Fill this in too.'); return; }
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      var now = new Date().toISOString();
+      store(get(K.entries, []).concat(done.map(function (d) {
+        return { id: uid(), rev: now, at: now, name: me.name, role: me.role, poly: poly, cat: d[0].id, answers: d[1], sent: false };
+      })));
+      del(dk); home(); window.scrollTo(0, 0);
+      note('Saved: ' + done.map(function (d) { return d[0].short; }).join(', ') + ' ✓'); flush();
+    };
+  }
+  function need(f, c, msg) {
+    var x = f.elements[c.id + '-subject'];
+    x.setCustomValidity(msg); x.scrollIntoView({ block: 'center' }); x.reportValidity();
+  }
+  function courses(poly) {
+    document.getElementById('courses').innerHTML = (D.courses[poly] || []).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('');
+  }
+  function store(all) {
+    if (!set(K.entries, all) && TRIAL) note('This browser blocks storage. Entries are lost when you close the page.');
+    lastError = '';
   }
 
   function setup() {
@@ -80,64 +119,54 @@
     app.innerHTML = '<h1>Who are you?</h1><form id="f" class="section">' +
       '<fieldset><label class="lab" for="nm">Name</label><input type="text" id="nm" required maxlength="80" autocomplete="name" value="' + esc(me.name) + '"></fieldset>' +
       '<fieldset><legend>I am</legend><div class="opts">' + ['Staff', 'Student'].map(function (r) { return opt('radio', 'role', r, me.role === r, true); }).join('') + '</div></fieldset>' +
-      (TRIAL ? '' : '<fieldset><label class="lab" for="cd">Team code</label><input type="password" id="cd" required autocomplete="off" value="' + esc(me.code) + '"></fieldset>') +
-      '<p class="err" role="alert" hidden></p><button class="btn wide">Start</button></form>';
-    var f = document.getElementById('f'), er = f.querySelector('.err');
+      '<button class="btn wide">Start</button></form>';
+    var f = document.getElementById('f');
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var name = f.querySelector('#nm').value.trim();
       if (!name) return;
-      var m = { name: name, role: f.querySelector('[name=role]:checked').value, code: TRIAL ? '' : f.querySelector('#cd').value.trim() };
-      function go() { set(K.me, m); location.hash = '#home'; home(); flush(); }
-      if (TRIAL) return go();
-      var b = f.querySelector('.btn'); b.disabled = true;
-      api({ action: 'check', code: m.code }).then(function (r) {
-        if (r.ok) return go();
-        er.textContent = r.error; er.hidden = false; b.disabled = false;
-      }, go); // offline: let them start, the code is checked again when entries are sent
+      set(K.me, { name: name, role: f.querySelector('[name=role]:checked').value });
+      if (location.hash && location.hash !== '#home') location.hash = '#home'; else home();
+      flush();
     };
   }
 
   function opt(type, name, v, on, req) {
     return '<label class="opt"><input type="' + type + '" name="' + name + '" value="' + esc(v) + '"' + (on ? ' checked' : '') + (req ? ' required' : '') + '><span>' + esc(v) + '</span></label>';
   }
-  function field(f, v, poly, req) {
-    var id = 'q-' + f.k, r = req ? ' required' : '', lab = '<label class="lab" for="' + id + '">' + esc(f.q) + '</label>';
-    if (f.type === 'rate') return '<fieldset><legend>' + esc(f.q) + '</legend><div class="opts rate">' + [1, 2, 3, 4, 5].map(function (n) { return opt('radio', f.k, n, String(v) === String(n)); }).join('') + '</div><div class="ends"><span>' + f.ends[0] + '</span><span>' + f.ends[1] + '</span></div></fieldset>';
-    if (f.type === 'one' || f.type === 'many') return '<fieldset><legend>' + esc(f.q) + '</legend><div class="opts">' + f.opts.map(function (o) { return opt(f.type === 'one' ? 'radio' : 'checkbox', f.k, o, [].concat(v || []).indexOf(o) >= 0); }).join('') + '</div></fieldset>';
-    if (f.type === 'long') return '<fieldset>' + lab + '<textarea id="' + id + '" name="' + f.k + '" maxlength="3000">' + esc(v) + '</textarea></fieldset>';
-    if (f.type === 'number') return '<fieldset>' + lab + '<input type="number" inputmode="numeric" min="0" max="99999" step="1" id="' + id + '" name="' + f.k + '" value="' + esc(v) + '"></fieldset>';
-    return '<fieldset>' + lab + '<input type="text" maxlength="200" id="' + id + '" name="' + f.k + '"' + r + (f.hint ? ' placeholder="' + esc(f.hint) + '"' : '') + ' value="' + esc(v) + '"' + (f.type === 'course' ? ' list="courses" autocomplete="off"' : '') + '>' +
-      (f.type === 'course' ? '<datalist id="courses">' + (D.courses[poly] || []).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' : '') + '</fieldset>';
+  function fields(c, a) { return c.fields.map(function (f) { return field(f, a[f.k], c.id + '-' + f.k); }).join(''); }
+  function field(f, v, n) {
+    var lab = '<label class="lab" for="' + n + '">' + esc(f.q) + '</label>', at = ' id="' + n + '" name="' + n + '"';
+    if (f.type === 'rate') return '<fieldset><legend>' + esc(f.q) + '</legend><div class="opts rate">' + [1, 2, 3, 4, 5].map(function (i) { return opt('radio', n, i, String(v) === String(i)); }).join('') + '</div><div class="ends"><span>' + f.ends[0] + '</span><span>' + f.ends[1] + '</span></div></fieldset>';
+    if (f.type === 'one' || f.type === 'many') return '<fieldset><legend>' + esc(f.q) + '</legend><div class="opts">' + f.opts.map(function (o) { return opt(f.type === 'one' ? 'radio' : 'checkbox', n, o, [].concat(v || []).indexOf(o) >= 0); }).join('') + '</div></fieldset>';
+    if (f.type === 'long') return '<fieldset>' + lab + '<textarea' + at + ' maxlength="3000">' + esc(v) + '</textarea></fieldset>';
+    if (f.type === 'number') return '<fieldset>' + lab + '<input type="number" inputmode="numeric" min="0" max="99999" step="1"' + at + ' value="' + esc(v) + '"></fieldset>';
+    return '<fieldset>' + lab + '<input type="text" maxlength="200"' + at + (f.hint ? ' placeholder="' + esc(f.hint) + '"' : '') + ' value="' + esc(v) + '"' + (f.type === 'course' ? ' list="courses" autocomplete="off"' : '') + '></fieldset>';
   }
   function read(form, c) {
     var a = {};
     c.fields.forEach(function (f) {
-      if (f.type === 'many') a[f.k] = [].map.call(form.querySelectorAll('[name=' + f.k + ']:checked'), function (x) { return x.value; });
-      else if (f.type === 'rate' || f.type === 'one') { var x = form.querySelector('[name=' + f.k + ']:checked'); a[f.k] = x ? x.value : ''; }
-      else a[f.k] = form.elements[f.k].value.trim();
+      var n = c.id + '-' + f.k, on = form.querySelectorAll('[name="' + n + '"]:checked');
+      if (f.type === 'many') a[f.k] = [].map.call(on, function (x) { return x.value; });
+      else if (f.type === 'rate' || f.type === 'one') a[f.k] = on[0] ? on[0].value : '';
+      else a[f.k] = form.elements[n].value.trim();
     });
     return a;
   }
-  function entryForm(c, old) {
-    var me = get(K.me), poly = old ? old.poly : get(K.poly, '');
-    if (!c || !me || !poly) { location.hash = '#home'; return; }
-    var dk = K.draft + (old ? old.id : poly + '.' + c.id), a = get(dk, old ? old.answers : {});
-    app.innerHTML = '<a href="' + (old ? '#mine' : '#home') + '">← Back</a><div class="formhead t' + c.tint + '"><p>' + poly + '</p><h1>' + c.icon + ' ' + c.label + '</h1></div>' +
-      '<form id="f">' + c.fields.map(function (f, i) { return field(f, a[f.k], poly, i === 0); }).join('') + '<button class="btn wide">Save</button></form>';
+  function edit(old) {
+    var c = cat(old.cat), dk = K.draft + old.id;
+    app.innerHTML = '<a href="#mine">← Back</a><div class="formhead t' + c.tint + '"><p>' + esc(old.poly) + '</p><h1>' + c.icon + ' ' + c.label + '</h1></div>' +
+      '<form id="f" novalidate>' + fields(c, get(dk, old.answers)) + '<datalist id="courses"></datalist><button class="btn wide">Save</button></form>';
     var f = document.getElementById('f');
-    f.oninput = function () { set(dk, read(f, c)); };
+    courses(old.poly);
+    f.oninput = function (ev) { ev.target.setCustomValidity(''); set(dk, read(f, c)); };
     f.onsubmit = function (ev) {
       ev.preventDefault();
       var ans = read(f, c);
-      if (!ans.subject) { f.elements.subject.value = ''; f.reportValidity(); return; }
-      var all = get(K.entries, []), now = new Date().toISOString();
-      var e = { id: old ? old.id : uid(), rev: now, at: old ? old.at : now, name: old ? old.name : me.name, role: old ? old.role : me.role, poly: poly, cat: c.id, answers: ans, sent: false };
-      all = old ? all.map(function (x) { return x.id === e.id ? e : x; }) : all.concat(e);
-      if (!set(K.entries, all) && TRIAL) alert('This browser is blocking storage. Entries will be lost when you close the page.');
-      del(dk); lastError = '';
-      location.hash = old ? '#mine' : '#home';
-      note('Saved ✓'); flush();
+      if (!ans.subject) { need(f, c, 'Fill this in too.'); return; }
+      if (!f.checkValidity()) { f.reportValidity(); return; }
+      store(get(K.entries, []).map(function (x) { return x.id === old.id ? Object.assign({}, x, { rev: new Date().toISOString(), answers: ans, sent: false }) : x; }));
+      del(dk); location.hash = '#mine'; note('Saved ✓'); flush();
     };
   }
 
@@ -202,8 +231,7 @@
   function route() {
     var h = location.hash.slice(1), p = h.split('-')[0], arg = h.slice(p.length + 1);
     document.querySelectorAll('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.dataset.nav === p || (p === 'edit' && a.dataset.nav === 'mine')); });
-    if (p === 'new') entryForm(cat(arg));
-    else if (p === 'edit') { var e = get(K.entries, []).find(function (x) { return x.id === arg; }); if (e) entryForm(cat(e.cat), e); else location.hash = '#mine'; }
+    if (p === 'edit') { var e = get(K.entries, []).find(function (x) { return x.id === arg; }); if (e) edit(e); else location.hash = '#mine'; }
     else if (p === 'mine') mine();
     else if (p === 'results') results();
     else home();

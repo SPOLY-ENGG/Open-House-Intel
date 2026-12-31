@@ -17,7 +17,7 @@ window.INTEL = {
   },
   // type: course | text | long | number | rate | one | many. The first field of each category is required.
   cats: [
-    { id: 'booth', icon: '🏫', label: 'Diploma / School Booth', tint: 1, fields: [
+    { id: 'booth', icon: '🏫', label: 'Diploma / School Booth', short: 'Booth', tint: 1, fields: [
       { k: 'subject', type: 'course', q: 'Diploma or school' },
       { k: 'infoShown', type: 'rate', q: 'Info shown at the booth', ends: ['Poor', 'Excellent'] },
       { k: 'infoSpoken', type: 'rate', q: 'Info after speaking with staff / student', ends: ['Poor', 'Excellent'] },
@@ -26,26 +26,26 @@ window.INTEL = {
       { k: 'infoDetails', type: 'long', q: 'Details of the info shared' },
       { k: 'experience', type: 'long', q: 'How was the experience at the booth?' },
     ] },
-    { id: 'tour', icon: '🚶', label: 'Facility Tour / School Visit', tint: 2, fields: [
+    { id: 'tour', icon: '🚶', label: 'Facility Tour / School Visit', short: 'Tour', tint: 2, fields: [
       { k: 'subject', type: 'course', q: 'Tour or school' },
       { k: 'frequency', type: 'text', q: 'How often do tours run?', hint: 'e.g. every 30 min' },
       { k: 'groupSize', type: 'number', q: 'Group size' },
       { k: 'activities', type: 'long', q: 'Tour activities' },
       { k: 'interest', type: 'rate', q: 'Interest / engagement level', ends: ['Low', 'High'] },
     ] },
-    { id: 'talk', icon: '🎤', label: 'Talk / Workshop', tint: 3, fields: [
+    { id: 'talk', icon: '🎤', label: 'Talk / Workshop', short: 'Talk', tint: 3, fields: [
       { k: 'subject', type: 'text', q: 'Talk or workshop title' },
       { k: 'infoDetails', type: 'long', q: 'Info shared' },
       { k: 'crowd', type: 'number', q: 'Crowd size (estimate)' },
       { k: 'interest', type: 'rate', q: 'Interest / engagement level', ends: ['Low', 'High'] },
     ] },
-    { id: 'unique', icon: '✨', label: 'Unique Activity', tint: 4, fields: [
+    { id: 'unique', icon: '✨', label: 'Unique Activity', short: 'Activity', tint: 4, fields: [
       { k: 'subject', type: 'text', q: 'Activity' },
       { k: 'activities', type: 'long', q: 'What did you take part in?' },
       { k: 'infoDetails', type: 'long', q: 'Info shared' },
       { k: 'interest', type: 'rate', q: 'Interest / engagement level', ends: ['Low', 'High'] },
     ] },
-    { id: 'diff', icon: '🎯', label: 'Differentiating Factor', tint: 5, fields: [
+    { id: 'diff', icon: '🎯', label: 'Differentiating Factor', short: 'Compare', tint: 5, fields: [
       { k: 'subject', type: 'course', q: 'Diploma or school' },
       { k: 'spokeTo', type: 'many', q: 'Who did you ask?', opts: ['Student', 'Lecturer'] },
       { k: 'difference', type: 'long', q: 'How is it different from other polys, especially SP?' },

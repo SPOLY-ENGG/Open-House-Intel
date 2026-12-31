@@ -3,12 +3,11 @@
  *
  * Set up once:
  *   1. Create a Google Sheet and keep it private. Extensions > Apps Script > paste this file.
- *   2. Type your own two codes below. Do it here only, never in the GitHub copy.
+ *   2. Type your own staff code below. Do it here only, never in the GitHub copy.
  *   3. Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone > Deploy.
  *   4. Put the web app URL (ends in /exec) into `writeUrl` in data-form.js.
  * Each category gets its own tab, created on its first entry.
  */
-var TEAM_CODE = '';   // everyone who submits
 var STAFF_CODE = '';  // people who may read all results
 
 var TABS = { booth: 'Booth', tour: 'Tour', talk: 'Talk', unique: 'Unique', diff: 'Differentiator' };
@@ -28,10 +27,8 @@ function doGet() { return reply({ ok: true, message: 'Open House Intel is runnin
 function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents), code = String(b.code || '');
-    if (!TEAM_CODE || !STAFF_CODE) return reply({ ok: false, error: 'Codes are not set in the script.' });
+    if (!STAFF_CODE && b.action === 'list') return reply({ ok: false, error: 'The staff code is not set in the script.' });
     if (b.action === 'list') return code === STAFF_CODE ? list() : reply({ ok: false, error: 'Wrong staff code.' });
-    if (code !== TEAM_CODE && code !== STAFF_CODE) return reply({ ok: false, error: 'Wrong team code.' });
-    if (b.action === 'check') return reply({ ok: true });
     if (b.action === 'submit') return submit(b.entry);
     return reply({ ok: false, error: 'Unknown action.' });
   } catch (err) {
