@@ -84,3 +84,12 @@ th, td { padding: .5rem .45rem; border-bottom: 1px solid var(--line); text-align
 th:first-child { text-align: left; font-weight: 500; }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: 1.2rem 0 .8rem; }
 @media (max-width: 420px) { .site-header { padding: .7rem .8rem; } .pill { padding: .45rem .7rem; } }
+.photos { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.ph { position: relative; display: block; width: 88px; height: 88px; border-radius: 10px; background: var(--soft); }
+.ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.ph button { position: absolute; top: -.5rem; right: -.5rem; width: 2rem; height: 2rem; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--text); color: #fff; font-size: .85rem; }
+.addph { position: relative; padding: .65rem 1.1rem; border: 1px dashed #7d889b; border-radius: 99px; font-weight: 700; cursor: pointer; overflow: hidden; }
+.addph input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.addph:focus-within { outline: 3px solid #2f6fd6; outline-offset: 2px; }
+.photos .err { width: 100%; margin: 0; }
+.full { max-width: 100%; border-radius: 10px; }
