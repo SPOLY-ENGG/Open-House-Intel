@@ -1,7 +1,7 @@
 // Questions, polytechnics and course suggestions. Field keys must match FIELDS in apps-script/Code.gs.
 window.INTEL = {
   // Apps Script web app URL (ends in /exec). Empty = trial: entries stay on the device.
-  writeUrl: '',
+  writeUrl: 'https://script.google.com/macros/s/AKfycbzD8Ao4SUjVm9l0L2NdmQ9hEAIn1Akj7aDIog5lzH0woNZ2fEm5wKnezHFUAaKX0xsI/exec',
   polys: [
     { id: 'NP', name: 'Ngee Ann' },
     { id: 'NYP', name: 'Nanyang' },
