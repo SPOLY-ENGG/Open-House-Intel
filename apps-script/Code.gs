@@ -23,7 +23,7 @@ var FIELDS = {
   unique: [['subject', 'Activity'], ['activities', 'Took part in'], ['infoDetails', 'Info shared'], ['interest', 'Interest / engagement (1-5)']],
   diff: [['subject', 'Diploma / school'], ['spokeTo', 'Asked'], ['difference', 'Different from other polys / SP'], ['usp', 'Unique selling points']]
 };
-var MAX_PHOTOS = 3, MAX_PHOTO_CHARS = 3000000; // per entry; size of one photo as sent
+var MAX_PHOTOS = 10, MAX_PHOTO_CHARS = 3000000; // per entry; size of one photo as sent
 var NUMERIC = { infoShown: 1, infoSpoken: 1, groupSize: 1, crowd: 1, interest: 1 };
 
 function doGet() { return reply({ ok: true, message: 'Open House Intel is running.' }); }

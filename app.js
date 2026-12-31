@@ -24,7 +24,7 @@
   }
 
   // ---- Photos: shrunk to JPEG and kept in IndexedDB (localStorage is too small) until Google Drive has them.
-  var MAX_PHOTOS = 3, ram = {}, dbp;
+  var MAX_PHOTOS = 10, MAX_MB = 100, ram = {}, dbp;
   function db() {
     return dbp || (dbp = new Promise(function (ok, no) {
       var r = indexedDB.open('intel', 1);
@@ -54,7 +54,9 @@
         var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.75));
+        URL.revokeObjectURL(u);
+        var out = c.toDataURL('image/jpeg', 0.75); c.width = c.height = 0; // frees memory on phones
+        if (out.length > 1000) ok(out); else no(new Error('unreadable'));
       };
       im.onerror = function () { URL.revokeObjectURL(u); no(new Error('unreadable')); };
       im.src = u;
@@ -72,15 +74,17 @@
       });
       var inp = box.querySelector('input');
       if (inp) inp.onchange = function () {
-        var files = [].slice.call(inp.files), room = MAX_PHOTOS - list.length, bad = 0;
+        var files = [].slice.call(inp.files), room = MAX_PHOTOS - list.length, bad = 0, big = 0;
+        inp.parentNode.firstChild.textContent = 'Adding…';
         inp.disabled = true; form.dataset.busy = +(form.dataset.busy || 0) + 1; btn.disabled = true;
         files.slice(0, room).reduce(function (chain, f) {
+          if (f.size > MAX_MB * 1048576) { big++; return chain; }
           return chain.then(function () { return shrink(f); }).then(function (data) {
             var id = uid(); return putPhoto(id, data).then(function () { list.push({ id: id, sent: false }); });
           }).catch(function () { bad++; });
         }, Promise.resolve()).then(function () {
           form.dataset.busy -= 1; btn.disabled = +form.dataset.busy > 0;
-          changed(list); draw(bad ? 'That photo could not be read. Try a JPG or a screenshot.' : files.length > room ? 'Up to ' + MAX_PHOTOS + ' photos each.' : '');
+          changed(list); draw(big ? 'Photos can be up to ' + MAX_MB + ' MB each.' : bad ? 'That photo could not be read. Try a JPG or a screenshot.' : files.length > room ? 'Up to ' + MAX_PHOTOS + ' photos each.' : '');
         });
       };
     }
